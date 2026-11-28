@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Management</title>
+<style>
+/* ===== BASE ===== */
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif;}
+body{min-height:100vh;padding:16px;color:#fff;background:linear-gradient(135deg,#c9d6e8,#e6ecf5);}
+[hidden]{display:none !important;}
+:focus-visible{outline:2px solid #6fe3ff;outline-offset:2px;}
+
+/* Window frame (like the VBA UserForm) */
+.win{max-width:1020px;margin:0 auto;background:#e8e8ec;border:1px solid #a9b0bd;border-radius:6px;overflow:hidden;box-shadow:0 12px 40px rgba(10,30,70,.35);}
+.titlebar{display:flex;justify-content:space-between;align-items:center;padding:7px 12px;color:#8a8f99;font-size:14px;}
+.titlebar b{border:1px solid #bbb;border-radius:4px;padding:0 9px;background:#f4f4f6;font-weight:600;}
+
+/* Blue banner */
+.banner{position:relative;min-height:140px;padding:20px 16px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:radial-gradient(circle at 15% 30%,#2fa3ee 0,transparent 35%),radial-gradient(circle at 85% 20%,#5cc3ff 0,transparent 30%),linear-gradient(120deg,#0a4a9a,#1380d0 55%,#0a58ad);}
+.banner svg{position:absolute;inset:0;width:100%;height:100%;opacity:.55;}
+.banner h1{position:relative;font-size:clamp(24px,5vw,46px);font-weight:900;letter-spacing:1px;text-align:center;color:#06174f;text-shadow:0 1px 0 rgba(255,255,255,.35);}
+.idbox{position:absolute;right:14px;bottom:10px;display:grid;grid-template-columns:auto 110px;gap:4px 0;align-items:stretch;}
+.idbox label{padding:5px 10px;font-weight:700;font-size:13px;background:rgba(6,23,79,.8);border:1px solid #7fa6d6;}
+.idbox input,.idbox output{padding:5px;text-align:center;font-weight:700;font-size:14px;color:#06174f;background:#fff;border:1px solid #7fa6d6;}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;padding:10px 10px 0;overflow-x:auto;background:#f2f2f4;border-bottom:1px solid #b8bcc6;}
+.tab{padding:6px 14px;margin-bottom:-1px;font-size:14px;color:#222;cursor:pointer;white-space:nowrap;background:#e1e1e6;border:1px solid #b8bcc6;border-bottom:none;border-radius:3px 3px 0 0;}
+.tab.active{background:#fff;font-weight:600;}
+
+/* Navy panel */
+.panel{padding:22px;min-height:340px;background:linear-gradient(180deg,#041a45,#0a2b66);}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;}
+.row{display:flex;align-items:flex-start;}
+.row label{flex:0 0 150px;min-height:40px;display:flex;align-items:center;justify-content:flex-end;padding:0 10px;text-align:right;font-weight:700;font-size:15px;background:#0b2f70;border:1px solid #8fa3c4;border-right:none;}
+.ctl{flex:1;min-width:0;}
+.ctl input[type=text],.ctl input[type=date],.ctl input[type=tel],.ctl input[type=email],.ctl input[type=number]{
+  width:100%;height:40px;padding:0 10px;font-size:16px;color:#111;background:#fff;border:1px solid #8fa3c4;border-radius:0;}
+.ctl input[readonly]{background:#e3eafa;font-weight:700;}
+.row.invalid input{border-color:#ff5a6e;box-shadow:0 0 0 2px rgba(255,90,110,.35);}
+.error{display:none;margin-top:4px;font-size:13px;color:#ffb3bd;}
+.row.invalid .error{display:block;}
+.photo{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px 6px;color:#06174f;background:#fff;border:1px solid #8fa3c4;}
+.pv{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#dde6f5;}
+.pv img{width:100%;height:100%;object-fit:cover;}
+
+/* Buttons */
+.actions{margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.btn{padding:10px 22px;font-size:15px;font-weight:700;cursor:pointer;color:#06174f;background:#e9eef8;border:1px solid #8fa3c4;transition:.2s;}
+.btn:hover{background:#fff;transform:translateY(-2px);}
+.btn.primary{color:#fff;background:linear-gradient(#2d8de0,#0a58ad);border-color:#7fb4ec;}
+.btn.primary:hover{background:linear-gradient(#4aa3f0,#0f6cd0);}
+.btn.danger{color:#fff;background:#c92a45;border-color:#e06a7d;}
+.btn.danger:hover{background:#e0334f;}
+.btn.sm{padding:5px 10px;font-size:13px;}
+.warn{display:none;margin-top:16px;padding:10px;background:rgba(255,200,0,.18);border-left:3px solid #ffc800;}
+.warn.show{display:block;}
+
+/* List */
+.search{display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+.search input{width:64px;height:48px;text-align:center;text-transform:uppercase;font-size:26px;font-weight:800;color:#06174f;background:#fff;border:1px solid #8fa3c4;}
+.cards{margin-top:16px;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));}
+.card{padding:18px;text-align:center;background:rgba(255,255,255,.07);border:1px solid #4a6aa0;transition:.25s;}
+.card:hover{transform:translateY(-4px);background:rgba(255,255,255,.12);box-shadow:0 10px 24px rgba(0,0,0,.35);}
+.card.new{animation:pop .5s ease;}
+@keyframes pop{from{transform:scale(.9);opacity:0;}to{transform:scale(1);opacity:1;}}
+.avatar{width:84px;height:84px;margin:0 auto;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;
+  border:3px solid transparent;background-image:linear-gradient(#0b2f70,#0b2f70),linear-gradient(45deg,#29b6ff,#9af0ff);background-origin:border-box;background-clip:padding-box,border-box;}
+.avatar img{width:100%;height:100%;object-fit:cover;}
+.card h3{margin-top:10px;font-size:18px;color:#7fd3ff;}
+.sub{font-size:13px;opacity:.85;}
+.line{margin-top:7px;padding:7px;font-size:13px;word-break:break-word;background:rgba(255,255,255,.07);}
+.social{margin-top:10px;min-height:34px;display:flex;justify-content:center;align-items:center;gap:8px;}
+.social a{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;text-decoration:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);transition:.2s;}
+.social a:hover{transform:translateY(-3px);background:#2d8de0;}
+.social .none{font-size:13px;opacity:.55;}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.btn-row .btn{flex:1 1 40%;padding:9px 6px;}
+.empty{grid-column:1/-1;padding:36px 16px;text-align:center;background:rgba(255,255,255,.07);}
+.empty .big{font-size:40px;}
+
+/* Delete modal */
+.overlay{position:fixed;inset:0;z-index:50;padding:16px;display:none;align-items:center;justify-content:center;background:rgba(2,8,30,.7);}
+.overlay.open{display:flex;}
+.modal{width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:22px;background:#0a2b66;border:1px solid #8fa3c4;animation:pop .25s ease;}
+.modal h2{margin-bottom:10px;color:#7fd3ff;}
+.editbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;padding:10px 12px;background:rgba(41,182,255,.18);border-left:3px solid #29b6ff;}
+.hist-item{margin:8px 0;padding:10px;background:rgba(255,255,255,.07);border-left:3px solid #29b6ff;}
+.hist-time{font-size:12px;opacity:.8;}
+.chg{margin-top:4px;font-size:14px;word-break:break-word;}
+.chg del{color:#ffb3bd;opacity:.8;}
+.chg ins{color:#9af0b8;text-decoration:none;}
+
+/* Mobile */
+@media(max-width:760px){
+  body{padding:8px;}
+  .grid2{grid-template-columns:1fr;}
+  .row{flex-direction:column;}
+  .row label{flex:none;width:100%;min-height:34px;justify-content:flex-start;border-right:1px solid #8fa3c4;}
+  .ctl{width:100%;}
+  .banner{flex-direction:column;}
+  .idbox{position:static;margin-top:12px;}
+  .panel{padding:14px;}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important;}}
+</style>
+</head>
+<body>
+
+<div class="win">
+  <div class="titlebar"><span>Employee Management</span><b>✕</b></div>
+
+  <header class="banner">
+    <svg viewBox="0 0 1000 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g stroke="#bfe6ff" stroke-width="1.2" fill="none">
+        <path d="M0 100 L120 40 L260 90 L380 30 L520 80 L660 25 L800 85 L920 35 L1000 70"/>
+        <path d="M120 40 L200 135 L260 90 M380 30 L450 130 L520 80 M660 25 L720 125 L800 85"/>
+      </g>
+      <g fill="#e6f6ff"><circle cx="120" cy="40" r="5"/><circle cx="260" cy="90" r="4"/><circle cx="380" cy="30" r="5"/><circle cx="520" cy="80" r="4"/><circle cx="660" cy="25" r="5"/><circle cx="800" cy="85" r="4"/><circle cx="920" cy="35" r="5"/><circle cx="200" cy="135" r="3"/><circle cx="450" cy="130" r="3"/><circle cx="720" cy="125" r="3"/></g>
+    </svg>
+    <h1>EMPLOYEE MANAGEMENT</h1>
+    <div class="idbox">
+      <label for="empId">Employee ID</label><input id="empId" readonly>
+      <label>Total Employees</label><output id="count">0</output>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="btn-emp" data-tab="emp">Employee Detail</button>
+    <button class="tab" role="tab" id="btn-sal" data-tab="sal">Salary Detail</button>
+    <button class="tab" role="tab" id="btn-list" data-tab="list">Employee List</button>
+  </nav>
+
+  <main class="panel">
+    <form id="form" novalidate>
+      <div class="editbar" id="editBar" hidden><span id="editText"></span><button type="button" class="btn sm" id="cancelEdit">Cancel edit</button></div>
+      <section class="tabpanel" id="tab-emp">
+        <div class="grid2" id="gridEmp"></div>
+        <div class="warn" id="dupWarn">An employee with this name already exists. Press the save button again to continue anyway.</div>
+        <div class="actions">
+          <button type="submit" class="btn primary saveBtn">Save Employee</button>
+          <button type="button" class="btn" id="clearBtn">Clear</button>
+        </div>
+      </section>
+      <section class="tabpanel" id="tab-sal" hidden>
+        <div class="grid2" id="gridSal"></div>
+        <div class="actions"><button type="submit" class="btn primary saveBtn">Save Employee</button></div>
+      </section>
+    </form>
+
+    <section class="tabpanel" id="tab-list" hidden>
+      <div class="search">
+        <input id="search" type="text" maxlength="1" autocomplete="off" placeholder="A" aria-label="First letter of employee name">
+        <span>Type the first letter of a name to filter.</span>
+        <span id="note"></span>
+      </div>
+      <div class="cards" id="cards" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
+
+<input type="file" id="cardPhotoInput" accept="image/*" hidden>
+
+<div class="overlay" id="delOverlay">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="delTitle">
+    <h2 id="delTitle">Remove employee?</h2>
+    <p id="delText"></p>
+    <div class="actions"><button class="btn" id="cancelDel">Cancel</button><button class="btn danger" id="confirmDel">Remove</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="histOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+    <h2 id="histTitle">Edit history</h2>
+    <div id="histBody"></div>
+    <div class="actions"><button class="btn" id="closeHist">Close</button></div>
+  </div>
+</div>
+
+<script>
+/* ============ CONFIG ============ */
+const KEY = "employees_data_v2";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = (n,l=2) => String(n).padStart(l,"0");
+
+const SOCIALS = [["facebook","f","Facebook"],["linkedin","in","LinkedIn"],["twitter","𝕏","Twitter / X"],["instagram","ig","Instagram"]];
+const SAL = ["basic","houseRent","medical","conveyance"];
+
+/* [id, label, input type, placeholder, required?] — rows are drawn in pairs, like the original form */
+const ROWS_EMP = [
+  ["name","Employee Name","text","Full name",1], ["designation","Designation","text","e.g. Manager"],
+  ["department","Department","text","e.g. Accounts"], ["joinDate","Date of Joining","date","",1],
+  ["phone","Contact No","tel","01XXXXXXXXX"], ["email","Email Id","email","name@example.com"],
+  ["education","Education","text","e.g. BSc CSE, MBA",1], ["photo"],
+  ["facebook","Facebook URL","text","https://facebook.com/..."], ["linkedin","LinkedIn URL","text","https://linkedin.com/in/..."],
+  ["twitter","Twitter / X URL","text","https://x.com/..."], ["instagram","Instagram URL","text","https://instagram.com/..."]
+];
+const ROWS_SAL = [
+  ["basic","Basic Salary","number","0"], ["houseRent","House Rent","number","0"],
+  ["medical","Medical Allowance","number","0"], ["conveyance","Conveyance","number","0"],
+  ["total","Total Salary","text","0"]
+];
+const ERR = {
+  name:"Please enter the employee name.", education:"Please enter the education.", joinDate:"Please choose the date of joining.",
+  email:"Enter a valid email address.", phone:"Enter a valid contact number.",
+  url:"Enter a valid link, e.g. https://example.com/username", amount:"Enter a valid amount (0 or more)."
+};
+
+/* ============ DEMO DATA (10 employees, first run only) ============ */
+const DEMO = [
+  ["Md. Rahim Uddin","Manager","Administration","2019-03-15","MBA",55000,22000,5000,3000,"flt"],
+  ["Nasrin Akter","HR Executive","Human Resources","2020-07-01","BBA",38000,15000,3500,2000,"fl"],
+  ["Abdul Karim","Senior Accountant","Accounts","2018-11-20","M.Com",48000,19000,4500,2500,"l"],
+  ["Farhana Yeasmin","Software Engineer","IT","2021-02-10","BSc CSE",60000,24000,5000,3000,"fli"],
+  ["Sabbir Hossain","Sales Executive","Sales","2022-05-18","BBA Marketing",32000,12000,3000,2500,"fi"],
+  ["Tahmina Sultana","Marketing Officer","Marketing","2021-09-05","MBA",42000,16000,3500,2500,"flti"],
+  ["Jahid Hasan","Network Engineer","IT","2020-12-12","BSc EEE",52000,20000,4500,3000,"lt"],
+  ["Mitu Rahman","Office Assistant","Administration","2023-01-09","HSC",22000,8000,2000,1500,"f"],
+  ["Imran Khan","Store Keeper","Logistics","2019-08-25","BA",26000,10000,2500,1500,""],
+  ["Shamima Nasrin","Customer Support Officer","Support","2022-10-03","BSS",30000,11000,3000,2000,"fi"]
+].map((d,i) => {
+  const h = d[0].toLowerCase().replace(/[^a-z]+/g,".").replace(/\.$/,"");
+  const urls = {f:["facebook","https://facebook.com/"+h], l:["linkedin","https://linkedin.com/in/"+h], t:["twitter","https://x.com/"+h], i:["instagram","https://instagram.com/"+h]};
+  const social = {}; d[9].split("").forEach(c => { if(urls[c]) social[urls[c][0]] = urls[c][1]; });
+  return {id:"demo"+i, empId:"EMP-"+pad(i+1,3), name:d[0], designation:d[1], department:d[2], joinDate:d[3], education:d[4],
+    basic:d[5], houseRent:d[6], medical:d[7], conveyance:d[8], phone:"017110000"+pad(i+1), email:h.replace(/\./g,"")+"@example.com", social, photo:""};
+});
+
+/* ============ STATE ============ */
+let employees = [], photoData = "", dupConfirmed = false, newestId = null, delId = null, cardPhotoId = null, editId = null;
+
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(d)) return d; }catch(e){}
+  return DEMO.slice();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(employees)); }catch(e){ alert("Could not save data in this browser."); } }
+
+/* ============ HELPERS ============ */
+const money = n => "৳ " + Number(n||0).toLocaleString("en-US");
+const totalOf = e => SAL.reduce((a,k) => a + (+e[k]||0), 0);
+const today = () => { const d = new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); };
+function fmtDate(v){ const d = new Date(v+"T00:00:00"); return v && !isNaN(d) ? d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "Not provided"; }
+function nextId(){
+  const n = Math.max(0, ...employees.map(e => parseInt(String(e.empId||"").replace(/\D/g,""))||0)) + 1;
+  return "EMP-" + pad(n,3);
+}
+/* Accept http(s) links (adds https:// if missing). "" = empty, null = invalid */
+function cleanUrl(v){
+  v = v.trim(); if(!v) return "";
+  if(!/^https?:\/\//i.test(v)) v = "https://" + v;
+  try{ const u = new URL(v); return u.hostname.includes(".") ? u.href : null; }catch(e){ return null; }
+}
+function setErr(id,msg){
+  const r = $("r-"+id); r.classList.toggle("invalid", !!msg);
+  const e = r.querySelector(".error"); if(msg && e) e.textContent = msg;
+  return !!msg;
+}
+
+/* ============ EDIT HISTORY HELPERS ============ */
+const LABELS = {}; [...ROWS_EMP,...ROWS_SAL].forEach(r => { if(r[1]) LABELS[r[0]] = r[1]; });
+const TRACK = ["name","designation","department","joinDate","education","phone","email",...SAL];
+function fmtVal(k,v){
+  if(k === "joinDate") return v ? fmtDate(v) : "—";
+  if(SAL.includes(k)) return money(v);
+  return v || "—";
+}
+/* List what changed between the saved employee (old) and the form data (nw) */
+function diffOf(old,nw){
+  const out = [];
+  TRACK.forEach(k => {
+    const a = old[k] ?? (SAL.includes(k) ? 0 : ""), b = nw[k];
+    if(String(a) !== String(b)) out.push({label:LABELS[k], from:fmtVal(k,a), to:fmtVal(k,b)});
+  });
+  SOCIALS.forEach(([k]) => {
+    const a = (old.social||{})[k] || "", b = nw.social[k] || "";
+    if(a !== b) out.push({label:LABELS[k], from:a||"—", to:b||"—"});
+  });
+  if((old.photo||"") !== (nw.photo||"")) out.push({label:"Photo", from:old.photo?"Photo set":"No photo", to:nw.photo?"Photo set":"No photo"});
+  return out;
+}
+function addHistory(emp,changes,note){
+  emp.history = emp.history || [];
+  emp.history.push({at:new Date().toISOString(), changes, note:note||""});
+}
+const showWarn = msg => { $("dupWarn").textContent = msg; $("dupWarn").classList.add("show"); };
+
+/* ============ BUILD FORM ROWS ============ */
+function rowHTML([id,label,type,ph,req]){
+  if(id === "photo") return `<div class="row" id="r-photo"><label>Photo</label><div class="ctl"><div class="photo">
+    <div class="pv" id="pv">📷</div><button type="button" class="btn sm" id="pickPhoto">Choose photo</button>
+    <button type="button" class="btn sm" id="clearPhoto" hidden>Remove</button></div>
+    <input id="photoInput" type="file" accept="image/*" hidden><div class="error">Please choose a valid image file (JPG, PNG, WEBP).</div></div></div>`;
+  const extra = id==="total" ? " readonly" : type==="number" ? ' min="0" step="any" inputmode="decimal"' : "";
+  return `<div class="row" id="r-${id}"><label for="${id}">${label}${req?" *":""}</label><div class="ctl">
+    <input id="${id}" type="${type}" placeholder="${ph||""}"${extra} autocomplete="off"><div class="error"></div></div></div>`;
+}
+$("gridEmp").innerHTML = ROWS_EMP.map(rowHTML).join("");
+$("gridSal").innerHTML = ROWS_SAL.map(rowHTML).join("");
+
+/* ============ TABS ============ */
+function showTab(n){
+  ["emp","sal","list"].forEach(t => {
+    $("tab-"+t).hidden = t !== n;
+    $("btn-"+t).classList.toggle("active", t === n);
+    $("btn-"+t).setAttribute("aria-selected", t === n);
+  });
+}
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+/* ============ PHOTO ============ */
+/* Crop to square, shrink to 240x240 JPEG (small enough for localStorage; works with phone photos) */
+function resizeImage(file){
+  return new Promise((ok,fail) => {
+    if(!file || !file.type.startsWith("image/")) return fail();
+    const fr = new FileReader();
+    fr.onerror = fail;
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = fail;
+      img.onload = () => {
+        const s = Math.min(img.width,img.height), c = document.createElement("canvas");
+        c.width = c.height = 240;
+        c.getContext("2d").drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,240,240);
+        ok(c.toDataURL("image/jpeg",0.82));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function updatePv(){
+  const box = $("pv"); box.textContent = "";
+  if(photoData){ const im = document.createElement("img"); im.src = photoData; im.alt = "Selected photo"; box.appendChild(im); }
+  else box.textContent = "📷";
+  $("clearPhoto").hidden = !photoData;
+  $("pickPhoto").textContent = photoData ? "Change" : "Choose photo";
+}
+$("pickPhoto").addEventListener("click", () => $("photoInput").click());
+$("clearPhoto").addEventListener("click", () => { photoData = ""; $("photoInput").value = ""; updatePv(); });
+$("photoInput").addEventListener("change", async ev => {
+  const f = ev.target.files[0]; if(!f) return;
+  try{ photoData = await resizeImage(f); setErr("photo",""); }catch(e){ photoData = ""; setErr("photo","x"); }
+  updatePv(); ev.target.value = "";
+});
+$("cardPhotoInput").addEventListener("change", async ev => {
+  const f = ev.target.files[0], emp = employees.find(e => e.id === cardPhotoId);
+  ev.target.value = ""; if(!f || !emp) return;
+  try{ const old = emp.photo; emp.photo = await resizeImage(f); addHistory(emp,[{label:"Photo", from:old?"Photo set":"No photo", to:"Photo set"}]); save(); render(); }
+  catch(e){ alert("Please choose a valid image file (JPG, PNG, WEBP)."); }
+});
+
+/* ============ FORM ============ */
+function resetForm(){
+  editId = null;
+  $("form").reset();
+  document.querySelectorAll(".row").forEach(r => r.classList.remove("invalid"));
+  photoData = ""; updatePv();
+  $("joinDate").value = today();
+  $("total").value = money(0);
+  dupConfirmed = false; $("dupWarn").classList.remove("show");
+  $("empId").value = nextId();
+  syncEditUI();
+}
+
+/* Show / hide the "Editing ..." bar and rename the save buttons */
+function syncEditUI(){
+  const e = employees.find(x => x.id === editId);
+  $("editBar").hidden = !e;
+  if(e) $("editText").textContent = `Editing ${e.name} (${e.empId||""})`;
+  document.querySelectorAll(".saveBtn").forEach(b => b.textContent = e ? "Update Employee" : "Save Employee");
+}
+/* Load an employee into the form for editing */
+function startEdit(id){
+  const e = employees.find(x => x.id === id); if(!e) return;
+  resetForm(); editId = id;
+  [...TRACK].forEach(k => $(k).value = e[k] ?? "");
+  SOCIALS.forEach(([k]) => $(k).value = (e.social||{})[k] || "");
+  photoData = e.photo || ""; updatePv();
+  $("total").value = money(totalOf(e)); $("empId").value = e.empId || "";
+  syncEditUI(); showTab("emp"); window.scrollTo({top:0, behavior:"smooth"});
+}
+/* Show the change log of one employee */
+function showHistory(id){
+  const e = employees.find(x => x.id === id); if(!e) return;
+  $("histTitle").textContent = "Edit history: " + e.name;
+  const items = (e.history||[]).slice().reverse();
+  $("histBody").innerHTML = items.length ? items.map(h => `<div class="hist-item">
+      <div class="hist-time">${esc(new Date(h.at).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}))}</div>
+      ${h.note ? `<div class="chg">${esc(h.note)}</div>` : ""}
+      ${h.changes.map(c => `<div class="chg"><b>${esc(c.label)}:</b> <del>${esc(c.from)}</del> → <ins>${esc(c.to)}</ins></div>`).join("")}
+    </div>`).join("") : "<p>No edits recorded yet for this employee.</p>";
+  $("histOverlay").classList.add("open");
+}
+$("cancelEdit").addEventListener("click", resetForm);
+$("closeHist").addEventListener("click", () => $("histOverlay").classList.remove("open"));
+$("histOverlay").addEventListener("click", ev => { if(ev.target.id === "histOverlay") $("histOverlay").classList.remove("open"); });
+$("form").addEventListener("input", () => $("dupWarn").classList.remove("show"));
+$("gridSal").addEventListener("input", () => { $("total").value = money(SAL.reduce((a,k) => a + (+$(k).value||0), 0)); });
+$("name").addEventListener("input", () => { dupConfirmed = false; $("dupWarn").classList.remove("show"); });
+$("clearBtn").addEventListener("click", resetForm);
+
+$("form").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const v = id => $(id).value.trim();
+  const d = {name:v("name"), designation:v("designation"), department:v("department"), joinDate:v("joinDate"),
+             education:v("education"), phone:v("phone"), email:v("email"), social:{}, photo:photoData};
+  let bad = false;
+
+  // Required fields
+  bad = setErr("name", d.name ? "" : ERR.name) || bad;
+  bad = setErr("education", d.education ? "" : ERR.education) || bad;
+  bad = setErr("joinDate", d.joinDate ? "" : ERR.joinDate) || bad;
+  // Optional fields: only checked when filled in
+  bad = setErr("phone", d.phone && !/^[0-9+\-\s]{6,15}$/.test(d.phone) ? ERR.phone : "") || bad;
+  bad = setErr("email", d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email) ? ERR.email : "") || bad;
+  SOCIALS.forEach(([k]) => {
+    const u = cleanUrl(v(k));
+    bad = setErr(k, u === null ? ERR.url : "") || bad;
+    if(u) d.social[k] = u;
+  });
+  SAL.forEach(k => {
+    const raw = v(k), n = raw === "" ? 0 : Number(raw), ng = isNaN(n) || n < 0;
+    bad = setErr(k, ng ? ERR.amount : "") || bad;
+    d[k] = ng ? 0 : n;
+  });
+
+  if(bad){ // jump to the tab holding the first error
+    const first = document.querySelector(".row.invalid");
+    showTab(first.closest(".tabpanel").id.replace("tab-",""));
+    const inp = first.querySelector("input:not([type=file])"); if(inp) inp.focus();
+    return;
+  }
+  // Duplicate names are allowed, but ask once
+  if(!dupConfirmed && employees.some(e => e.id !== editId && e.name.trim().toLowerCase() === d.name.toLowerCase())){
+    showTab("emp"); showWarn("An employee with this name already exists. Press the save button again to continue anyway."); dupConfirmed = true; return;
+  }
+  if(editId){ // EDIT MODE: save the changes and log them in the history
+    const old = employees.find(e => e.id === editId), changes = diffOf(old, d);
+    if(!changes.length){ showWarn("Nothing was changed, so there is nothing to save."); return; }
+    Object.assign(old, d); addHistory(old, changes); save(); newestId = old.id;
+    resetForm(); $("search").value = ""; showTab("list"); render(); return;
+  }
+  const emp = Object.assign({id:"e"+Date.now()+Math.random().toString(36).slice(2,6), empId:nextId()}, d);
+  addHistory(emp, [], "Employee added");
+  employees.push(emp); save(); newestId = emp.id;
+  resetForm(); $("search").value = ""; showTab("list"); render();
+});
+
+/* ============ LIST ============ */
+function render(){
+  $("count").textContent = employees.length;
+  $("empId").value = $("empId").value || nextId();
+  const L = $("search").value.trim().toLowerCase();
+  const list = employees.filter(e => !L || e.name.trim().toLowerCase().startsWith(L)).sort((a,b) => a.name.localeCompare(b.name));
+  $("note").textContent = L ? `${list.length} found for "${L.toUpperCase()}"` : `Showing all ${list.length}`;
+
+  if(!list.length){
+    $("cards").innerHTML = `<div class="empty"><div class="big">🔍</div><p>No employee found${L ? ` whose name starts with "${esc(L.toUpperCase())}"` : ""}.</p><p>Try another letter or add a new employee.</p></div>`;
+    return;
+  }
+  $("cards").innerHTML = list.map(e => {
+    const links = SOCIALS.filter(([k]) => e.social && e.social[k]).map(([k,i,l]) =>
+      `<a href="${esc(e.social[k])}" target="_blank" rel="noopener noreferrer" title="${l}" aria-label="${l} profile of ${esc(e.name)}">${i}</a>`).join("");
+    return `<article class="card ${e.id===newestId?"new":""}">
+      <div class="avatar">${e.photo ? `<img src="${esc(e.photo)}" alt="Photo of ${esc(e.name)}">` : `<span aria-hidden="true">${esc(e.name.trim().charAt(0).toUpperCase())}</span>`}</div>
+      <h3>${esc(e.name)}</h3>
+      <div class="sub">${esc(e.empId||"")}${e.designation ? " · "+esc(e.designation) : ""}</div>
+      ${e.department ? `<div class="line">🏢 ${esc(e.department)}</div>` : ""}
+      <div class="line">🎓 ${esc(e.education)}</div>
+      <div class="line">📅 Joined: ${fmtDate(e.joinDate)}</div>
+      ${e.phone ? `<div class="line">📞 ${esc(e.phone)}</div>` : ""}
+      ${e.email ? `<div class="line">✉️ ${esc(e.email)}</div>` : ""}
+      <div class="line">💰 Salary: ${money(totalOf(e))}</div>
+      <div class="social">${links || '<span class="none">No social links</span>'}</div>
+      <div class="btn-row">
+        <button class="btn" data-edit="${esc(e.id)}">✏️ Edit</button>
+        <button class="btn" data-hist="${esc(e.id)}">🕘 History (${(e.history||[]).filter(h => h.changes.length).length})</button>
+        <button class="btn" data-photo="${esc(e.id)}">📷 Photo</button>
+        <button class="btn danger" data-del="${esc(e.id)}">Remove</button></div>
+    </article>`;
+  }).join("");
+  newestId = null;
+}
+$("search").addEventListener("input", render);
+
+$("cards").addEventListener("click", ev => {
+  const ed = ev.target.closest("[data-edit]");
+  if(ed){ startEdit(ed.dataset.edit); return; }
+  const hi = ev.target.closest("[data-hist]");
+  if(hi){ showHistory(hi.dataset.hist); return; }
+  const p = ev.target.closest("[data-photo]");
+  if(p){ cardPhotoId = p.dataset.photo; $("cardPhotoInput").click(); return; }
+  const b = ev.target.closest("[data-del]"); if(!b) return;
+  const emp = employees.find(e => e.id === b.dataset.del); if(!emp) return;
+  delId = emp.id;
+  $("delText").textContent = `Do you want to remove ${emp.name}? This cannot be undone.`;
+  $("delOverlay").classList.add("open");
+});
+$("confirmDel").addEventListener("click", () => {
+  const wasEditing = editId === delId;
+  employees = employees.filter(e => e.id !== delId); save(); delId = null;
+  $("delOverlay").classList.remove("open");
+  if(wasEditing) resetForm(); else if(!editId) $("empId").value = nextId();
+  render();
+});
+const closeDel = () => { delId = null; $("delOverlay").classList.remove("open"); };
+$("cancelDel").addEventListener("click", closeDel);
+$("delOverlay").addEventListener("click", ev => { if(ev.target.id === "delOverlay") closeDel(); });
+document.addEventListener("keydown", ev => { if(ev.key === "Escape"){ closeDel(); $("histOverlay").classList.remove("open"); } });
+
+/* ============ START ============ */
+employees = load(); save();
+resetForm(); render(); showTab("emp");
+</script>
+</body>
+</html>
